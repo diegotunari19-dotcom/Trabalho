@@ -1,0 +1,217 @@
+#include <stdio.h> include 
+#<stdbool.h> define MAX 10
+typedef struct { int n; int 
+    matriz[MAX][MAX]; // matriz[i][j] 
+    = 1 se (i, j) pertence à relação 
+    char nomes[MAX][24];
+} Relacao;
+void inicializar_relacao(Relacao *r, 
+int n) {
+    r->n = n; for (int i = 0; i < n; 
+    i++) {
+        for (int j = 0; j < n; j++) { 
+            r->matriz[i][j] = 0;
+        }
+    }
+}
+void adicionar_par(Relacao *r, int 
+origem, int destino) {
+    if (origem >= 0 && origem < r->n 
+    && destino >= 0 && destino < 
+    r->n) {
+        r->matriz[origem][destino] = 
+        1;
+    }
+}
+bool eh_reflexiva(const Relacao *r) { 
+    for (int i = 0; i < r->n; i++) {
+        if (!r->matriz[i][i]) return 
+        false;
+    }
+    return true;
+}
+bool eh_simetrica(const Relacao *r) { 
+    for (int i = 0; i < r->n; i++) {
+        for (int j = 0; j < r->n; 
+        j++) {
+            if (r->matriz[i][j] && 
+            !r->matriz[j][i]) return 
+            false;
+        }
+    }
+    return true;
+}
+// Antissimétrica: se i != j e (i, j) 
+// está na relação, (j, i) não pode 
+// estar
+bool eh_antissimetrica(const Relacao 
+*r) {
+    for (int i = 0; i < r->n; i++) { 
+        for (int j = 0; j < r->n; 
+        j++) {
+            if (i != j && 
+            r->matriz[i][j] && 
+            r->matriz[j][i]) return 
+            false;
+        }
+    }
+    return true;
+}
+bool eh_transitiva(const Relacao *r) 
+{
+    for (int i = 0; i < r->n; i++) { 
+        for (int j = 0; j < r->n; 
+        j++) {
+            if (r->matriz[i][j]) { 
+                for (int k = 0; k < 
+                r->n; k++) {
+                    if 
+                    (r->matriz[j][k] 
+                    && 
+                    !r->matriz[i][k]) 
+                    { return false;
+                    }
+                }
+            }
+        }
+    }
+    return true;
+}
+bool eh_relacao_equivalencia(const 
+Relacao *r) {
+    return eh_reflexiva(r) && 
+    eh_simetrica(r) && 
+    eh_transitiva(r);
+}
+bool eh_ordem_parcial(const Relacao 
+*r) {
+    return eh_reflexiva(r) && 
+    eh_antissimetrica(r) && 
+    eh_transitiva(r);
+}
+// Imprime as classes de equivalência 
+// a partir de uma relação de 
+// equivalência
+void 
+imprimir_classes_equivalencia(const 
+Relacao *r) {
+    bool visitado[MAX] = {false}; int 
+    classe_num = 1; printf("\n--- 
+    Classes de Equivalencia ---\n"); 
+    for (int i = 0; i < r->n; i++) {
+        if (!visitado[i]) { 
+            printf("Classe %d: { ", 
+            classe_num++); bool 
+            primeiro = true; for (int 
+            j = 0; j < r->n; j++) {
+                if (r->matriz[i][j]) 
+                {
+                    visitado[j] = 
+                    true; if 
+                    (!primeiro) 
+                    printf(", "); 
+                    printf("%s", 
+                    r->nomes[j]); 
+                    primeiro = false;
+                }
+            }
+            printf(" }\n");
+        }
+    }
+}
+// Em uma ordem parcial (x <= y 
+// significa que x precede ou é igual 
+// a y), um elemento y é minimal se 
+// não existe x != y tal que x <= y.
+void 
+imprimir_elementos_minimais(const 
+Relacao *r) {
+    printf("\n--- Elementos Minimais 
+    (sem dependencias anteriores) 
+    ---\n"); for (int y = 0; y < 
+    r->n; y++) {
+        bool tem_antecessor_estrito = 
+        false; for (int x = 0; x < 
+        r->n; x++) {
+            if (x != y && 
+            r->matriz[x][y]) {
+                tem_antecessor_estrito 
+                = true; break;
+            }
+        }
+        if (!tem_antecessor_estrito) 
+        {
+            printf("- %s\n", 
+            r->nomes[y]);
+        }
+    }
+}
+int main(void) { const int n = 4; 
+    const char *tarefas[4] = {
+        "T0: Modelo BD", "T1: API 
+        Auth", "T2: Login UI", "T3: 
+        Deploy"
+    };
+    // 1. Relação de equivalência: 
+    // mesma frente de trabalho {T0, 
+    // T1} = Backend; {T2} = 
+    // Frontend; {T3} = DevOps
+    Relacao eq; 
+    inicializar_relacao(&eq, n); for 
+    (int i = 0; i < n; i++) {
+        snprintf(eq.nomes[i], 
+        sizeof(eq.nomes[i]), "%s", 
+        tarefas[i]);
+    }
+    int frente[4] = {0, 0, 1, 2}; for 
+    (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) { 
+            if (frente[i] == 
+            frente[j]) {
+                adicionar_par(&eq, i, 
+                j);
+            }
+        }
+    }
+    printf("Relacao de frente de 
+    trabalho e de equivalencia? 
+    %s\n",
+           eh_relacao_equivalencia(&eq) 
+           ? "SIM" : "NAO");
+    if (eh_relacao_equivalencia(&eq)) 
+    {
+        imprimir_classes_equivalencia(&eq);
+    }
+    // 2. Relação de ordem parcial: 
+    // "i deve ser concluida antes ou 
+    // junto com j" (i <= j)
+    Relacao ord; 
+    inicializar_relacao(&ord, n); for 
+    (int i = 0; i < n; i++) {
+        snprintf(ord.nomes[i], 
+        sizeof(ord.nomes[i]), "%s", 
+        tarefas[i]); 
+        adicionar_par(&ord, i, i); // 
+        reflexividade
+    }
+    // Dependências diretas: T0 -> T1 
+    // -> T2 -> T3
+    adicionar_par(&ord, 0, 1); 
+    adicionar_par(&ord, 1, 2); 
+    adicionar_par(&ord, 2, 3);
+    // Fecho transitivo para o 
+    // exemplo: T0 -> T2, T0 -> T3, 
+    // T1 -> T3
+    adicionar_par(&ord, 0, 2); 
+    adicionar_par(&ord, 0, 3); 
+    adicionar_par(&ord, 1, 3); 
+    printf("\nRelacao de precedencia 
+    de tarefas e de ordem parcial? 
+    %s\n",
+           eh_ordem_parcial(&ord) ? 
+           "SIM" : "NAO");
+    if (eh_ordem_parcial(&ord)) { 
+        imprimir_elementos_minimais(&ord);
+    }
+    return 0;
+}d 
